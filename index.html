@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>कर्की जी को अंग्रेजी कक्षाहरू</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Courier New', monospace; }
+    .card { transition: all 0.3s; }
+    .card:hover { transform: scale(1.05); }
+    .selected-option {
+      background-color: #22c55e !important;
+      color: white !important;
+      transform: scale(1.03);
+      border: 2px solid #16a34a;
+    }
+    .correct { background-color: #22c55e !important; }
+    .wrong { background-color: #ef4444 !important; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 to-purple-900 text-white min-h-screen">
+
+  <!-- Name Input Overlay -->
+  <div id="nameOverlay" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-white/10 backdrop-blur-xl p-10 rounded-3xl w-full max-w-md text-center border border-white/30">
+      <h2 class="text-4xl font-bold mb-6">Welcome to Karki Ji Classes! 🇳🇵</h2>
+      <p class="text-xl mb-8">Please enter your name to start (required for leaderboard):</p>
+      
+      <input type="text" id="playerName" 
+             class="w-full py-4 px-6 text-2xl bg-white/20 rounded-2xl border border-white/40 focus:outline-none focus:border-yellow-400 mb-6"
+             placeholder="Your name here..." autocomplete="off" autofocus>
+      
+      <button onclick="submitName()" 
+              class="w-full py-4 bg-green-600 hover:bg-green-700 rounded-2xl text-2xl font-bold">
+        Submit & Start
+      </button>
+      
+      <p class="text-sm mt-4 opacity-75">Name must be at least 2 characters</p>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto p-6">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-5xl font-bold flex items-center justify-center gap-3">
+        🇳🇵 कर्की जी को अंग्रेजी कक्षाहरू
+      </h1>
+      <p class="text-xl mt-2">Learn English the FUN way! 🍜</p>
+    </div>
+
+    <div class="bg-white/10 backdrop-blur-lg rounded-3xl p-8 shadow-2xl">
+      <!-- Dashboard -->
+      <div id="dashboard" class="grid grid-cols-2 md:grid-cols-3 gap-6 hidden">
+        <div onclick="startMode('daily')" class="card bg-white/20 p-6 rounded-2xl cursor-pointer text-center">
+          <div class="text-4xl mb-2">📅</div>
+          <h3 class="text-2xl font-bold">Daily Task</h3>
+          <p class="text-sm opacity-75">6 new questions every day</p>
+        </div>
+        <div onclick="startMode('weekly')" class="card bg-white/20 p-6 rounded-2xl cursor-pointer text-center">
+          <div class="text-4xl mb-2">📆</div>
+          <h3 class="text-2xl font-bold">Weekly Task</h3>
+          <p class="text-sm opacity-75">6 different questions</p>
+        </div>
+        <div onclick="startMode('grammar')" class="card bg-white/20 p-6 rounded-2xl cursor-pointer text-center">
+          <div class="text-4xl mb-2">📖</div>
+          <h3 class="text-2xl font-bold">Grammar</h3>
+        </div>
+        <div onclick="startMode('match')" class="card bg-white/20 p-6 rounded-2xl cursor-pointer text-center">
+          <div class="text-4xl mb-2">🔀</div>
+          <h3 class="text-2xl font-bold">Match the Following</h3>
+          <p class="text-sm opacity-75">(6 at a time)</p>
+        </div>
+        <div onclick="startMode('wordsearch')" class="card bg-white/20 p-6 rounded-2xl cursor-pointer text-center">
+          <div class="text-4xl mb-2">🔍</div>
+          <h3 class="text-2xl font-bold">Word Search</h3>
+        </div>
+        <div onclick="showLeaderboard()" class="card bg-white/20 p-6 rounded-2xl cursor-pointer text-center">
+          <div class="text-4xl mb-2">🏆</div>
+          <h3 class="text-2xl font-bold">Leaderboard</h3>
+        </div>
+      </div>
+
+      <div class="mt-8 text-center">
+        <div class="text-3xl font-bold">Your Score: <span id="score" class="text-yellow-400">0</span></div>
+      </div>
+    </div>
+
+    <!-- Question Area -->
+    <div id="questionArea" class="hidden mt-10 bg-white/10 backdrop-blur-lg rounded-3xl p-8">
+      <div class="flex justify-between mb-6">
+        <h2 id="modeTitle" class="text-3xl font-bold"></h2>
+        <button onclick="backToDashboard()" 
+                class="px-6 py-2 bg-red-600 hover:bg-red-700 rounded-full text-sm font-bold">
+          Back to Dashboard
+        </button>
+      </div>
+
+      <div id="questionContent" class="min-h-[300px]"></div>
+
+      <div class="flex gap-4 mt-8">
+        <button onclick="skipQuestion()" 
+                class="flex-1 py-4 bg-gray-600 hover:bg-gray-700 rounded-2xl font-bold text-lg">
+          Skip
+        </button>
+        <button onclick="submitAnswer()" 
+                class="flex-1 py-4 bg-green-600 hover:bg-green-700 rounded-2xl font-bold text-lg">
+          Submit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboardModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-white/10 backdrop-blur-xl p-8 rounded-3xl max-w-md w-full">
+      <h2 class="text-3xl font-bold text-center mb-6">🏆 Leaderboard</h2>
+      <table class="w-full text-left" id="lbTable">
+        <thead><tr class="border-b"><th class="py-2">Rank</th><th>Name</th><th>Score</th></tr></thead>
+        <tbody id="lbBody"></tbody>
+      </table>
+      <button onclick="hideLeaderboard()" 
+              class="mt-8 w-full py-4 bg-white/20 hover:bg-white/30 rounded-2xl font-bold">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentScore = 0;
+    let playerName = localStorage.getItem('karkiPlayerName') || '';
+    let currentMode = '';
+    let currentQuestionIndex = 0;
+    let selectedAnswer = null;
+    let matchLeft = null;
+    let matchPairs = [];
+    let matchedCount = 0;
+    let shuffledQuestions = []; // to prevent repeats in one session
+
+    if (!playerName || playerName.length < 2) {
+      document.getElementById('nameOverlay').classList.remove('hidden');
+    } else {
+      document.getElementById('dashboard').classList.remove('hidden');
+    }
+
+    function submitName() {
+      const nameInput = document.getElementById('playerName').value.trim();
+      if (nameInput.length < 2) {
+        alert("Please enter a name with at least 2 characters!");
+        return;
+      }
+      playerName = nameInput;
+      localStorage.setItem('karkiPlayerName', playerName);
+      document.getElementById('nameOverlay').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+    }
+
+    const questionPools = {
+      daily: [
+        { q: "What is the past tense of 'go'?", a: "went", opt: ["go", "went", "gone", "going"] },
+        { q: "I ___ to school every day.", a: "go", opt: ["goes", "go", "went", "going"] },
+        { q: "Opposite of 'big' is?", a: "small", opt: ["tall", "small", "large", "huge"] },
+        { q: "She ___ a doctor.", a: "is", opt: ["are", "is", "am", "be"] },
+        { q: "How many vowels in English?", a: "5", opt: ["4", "5", "6", "7"] },
+        { q: "I have ___ apple.", a: "an", opt: ["a", "an", "the", "some"] }
+      ],
+      weekly: [
+        { q: "What is the capital of Nepal?", a: "Kathmandu", opt: ["Pokhara", "Kathmandu", "Biratnagar", "Lalitpur"] },
+        { q: "Plural of 'child' is?", a: "children", opt: ["childs", "children", "childes", "child"] },
+        { q: "He ___ football very well.", a: "plays", opt: ["play", "plays", "played", "playing"] },
+        { q: "Opposite of 'hot'?", a: "cold", opt: ["warm", "cold", "cool", "freezing"] },
+        { q: "I am ___ student.", a: "a", opt: ["a", "an", "the", "some"] },
+        { q: "2 + 2 = ?", a: "4", opt: ["3", "4", "5", "6"] }
+      ],
+      grammar: [
+        { q: "Choose correct: She ___ to the market yesterday.", a: "went", opt: ["go", "went", "gone", "going"] },
+        { q: "This is ___ best book.", a: "the", opt: ["a", "an", "the", "some"] },
+        { q: "They ___ playing cricket.", a: "are", opt: ["is", "are", "was", "were"] },
+        { q: "I have never ___ to Japan.", a: "been", opt: ["be", "been", "being", "was"] },
+        { q: "If it rains, we ___ stay home.", a: "will", opt: ["will", "would", "shall", "should"] },
+        { q: "She sings ___ beautifully.", a: "very", opt: ["very", "much", "many", "more"] }
+      ]
+    };
+
+    const matchSets = [
+      [
+        {left: "Apple", right: "Fruit"},
+        {left: "Dog", right: "Animal"},
+        {left: "Car", right: "Vehicle"},
+        {left: "Book", right: "Thing"},
+        {left: "Nepal", right: "Country"},
+        {left: "Momo", right: "Food"}
+      ]
+    ];
+
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function updateScore(points) {
+      currentScore += points;
+      document.getElementById('score').textContent = currentScore;
+    }
+
+    function startMode(mode) {
+      currentMode = mode;
+      currentQuestionIndex = 0;
+      shuffledQuestions = shuffleArray(questionPools[mode] || []);
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('questionArea').classList.remove('hidden');
+
+      document.getElementById('modeTitle').textContent = 
+        mode === 'daily' ? 'Daily Task (6 questions)' :
+        mode === 'weekly' ? 'Weekly Task (6 questions)' :
+        mode === 'grammar' ? 'Grammar Practice' :
+        mode === 'match' ? 'Match the Following (6 pairs)' : 'Word Search';
+
+      if (mode === 'match') loadMatchSet();
+      else if (mode === 'wordsearch') loadWordSearch();
+      else loadQuestion();
+    }
+
+    function loadQuestion() {
+      if (currentQuestionIndex >= 6 || currentQuestionIndex >= shuffledQuestions.length) {
+        saveScoreToLeaderboard();
+        alert(`🎉 ${currentMode.toUpperCase()} completed! Your score: ${currentScore}`);
+        backToDashboard();
+        return;
+      }
+
+      const q = shuffledQuestions[currentQuestionIndex];
+
+      let html = `<div class="text-2xl font-bold mb-8">${q.q}</div>`;
+      html += `<div class="grid grid-cols-1 gap-4">`;
+      q.opt.forEach(opt => {
+        html += `<button onclick="selectAnswer('${opt.replace(/'/g, "\\'")}')" 
+                  class="answer-btn py-4 px-6 text-left rounded-2xl bg-white/20 hover:bg-white/30 text-xl transition">
+                  ${opt}
+                </button>`;
+      });
+      html += `</div>`;
+      document.getElementById('questionContent').innerHTML = html;
+    }
+
+    function selectAnswer(ans) {
+      selectedAnswer = ans;
+      document.querySelectorAll('.answer-btn').forEach(b => {
+        b.classList.remove('selected-option');
+        if (b.textContent.trim() === ans) {
+          b.classList.add('selected-option');
+        }
+      });
+    }
+
+    function submitAnswer() {
+      if (!selectedAnswer) return alert("Please choose an answer!");
+
+      const correct = shuffledQuestions[currentQuestionIndex].a;
+
+      if (selectedAnswer === correct) {
+        updateScore(10);
+        alert("✅ Correct! +10 points");
+      } else {
+        alert(`❌ Wrong. Correct answer: ${correct}`);
+      }
+
+      currentQuestionIndex++;
+      loadQuestion(); // next question or finish
+      selectedAnswer = null;
+    }
+
+    function skipQuestion() {
+      currentQuestionIndex++;
+      loadQuestion();
+    }
+
+    function saveScoreToLeaderboard() {
+      if (currentScore <= 0 || !playerName) {
+        currentScore = 0;
+        document.getElementById('score').textContent = '0';
+        return;
+      }
+
+      let lb = JSON.parse(localStorage.getItem('karkiLeaderboard') || '[]');
+      
+      // Remove previous entries for this player
+      lb = lb.filter(entry => entry.name !== playerName);
+      
+      // Add the new score
+      lb.push({
+        name: playerName,
+        score: currentScore,
+        date: new Date().toLocaleDateString()
+      });
+
+      localStorage.setItem('karkiLeaderboard', JSON.stringify(lb));
+      
+      // Reset current session score
+      currentScore = 0;
+      document.getElementById('score').textContent = '0';
+    }
+
+    function loadMatchSet() {
+      matchPairs = [...matchSets[0]];
+      matchedCount = 0;
+      let html = `<div class="grid grid-cols-2 gap-8">`;
+      html += `<div>`;
+      matchPairs.forEach((pair, i) => {
+        html += `<div onclick="selectLeft(${i})" 
+                    class="match-left py-4 px-6 mb-3 bg-white/20 rounded-2xl cursor-pointer text-xl hover:bg-white/30" id="left-${i}">
+                    ${pair.left}
+                  </div>`;
+      });
+      html += `</div>`;
+      html += `<div>`;
+      matchPairs.forEach((pair, i) => {
+        html += `<div onclick="selectRight(${i})" 
+                    class="match-right py-4 px-6 mb-3 bg-white/20 rounded-2xl cursor-pointer text-xl hover:bg-white/30" id="right-${i}">
+                    ${pair.right}
+                  </div>`;
+      });
+      html += `</div></div>`;
+      document.getElementById('questionContent').innerHTML = html;
+    }
+
+    function selectLeft(i) {
+      matchLeft = i;
+      document.querySelectorAll('.match-left').forEach(el => el.style.backgroundColor = '');
+      document.getElementById(`left-${i}`).style.backgroundColor = '#22c55e';
+    }
+
+    function selectRight(i) {
+      if (matchLeft === null) return;
+      if (matchPairs[matchLeft].right === matchPairs[i].right) {
+        document.getElementById(`left-${matchLeft}`).style.opacity = '0.3';
+        document.getElementById(`right-${i}`).style.opacity = '0.3';
+        matchedCount++;
+        updateScore(5);
+        if (matchedCount === 6) {
+          saveScoreToLeaderboard();
+          alert("🎉 All matches correct! +30 bonus");
+          backToDashboard();
+        }
+      } else {
+        alert("❌ Not matching");
+      }
+      matchLeft = null;
+    }
+
+    function loadWordSearch() {
+      let html = `<div class="text-center text-2xl mb-6">Find these words:</div>`;
+      html += `<div class="grid grid-cols-10 gap-1 mx-auto max-w-xs text-2xl font-bold" style="font-family:monospace">`;
+      for (let i = 0; i < 100; i++) {
+        html += `<div class="w-8 h-8 flex items-center justify-center bg-white/20 rounded border border-white/30 cursor-pointer" 
+                  onclick="this.style.backgroundColor='#22c55e'">${String.fromCharCode(65 + Math.floor(Math.random()*26))}</div>`;
+      }
+      html += `</div>`;
+      html += `<div class="mt-6 text-center">Words: ENGLISH, KARKI, NEPAL, MOMO, QUIZ</div>`;
+      document.getElementById('questionContent').innerHTML = html;
+    }
+
+    function backToDashboard() {
+      document.getElementById('questionArea').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      currentQuestionIndex = 0;
+      shuffledQuestions = [];
+    }
+
+    function showLeaderboard() {
+      const lb = JSON.parse(localStorage.getItem('karkiLeaderboard') || '[]');
+      let html = '';
+      lb.sort((a,b) => b.score - a.score).slice(0,10).forEach((entry,i) => {
+        html += `<tr class="border-b border-white/20"><td class="py-3">${i+1}</td><td>${entry.name}</td><td class="font-bold">${entry.score}</td></tr>`;
+      });
+      document.getElementById('lbBody').innerHTML = html || '<tr><td colspan="3" class="text-center py-8">No scores yet. Be the first!</td></tr>';
+      document.getElementById('leaderboardModal').classList.remove('hidden');
+    }
+
+    function hideLeaderboard() {
+      document.getElementById('leaderboardModal').classList.add('hidden');
+    }
+
+    window.addEventListener('beforeunload', saveScoreToLeaderboard);
+  </script>
+</body>
+</html>
